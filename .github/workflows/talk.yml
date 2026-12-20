@@ -1,10 +1,12 @@
 # All logic is in talk/*.js; this file only calls it. It runs an hour before the build of the community site, which reads
-# the talk.json that this commits. It does nothing until the repository's variable SITE holds the address of that site.
+# the talk.json that this commits, and again an hour after it starts: a picture's address changes with its shader and the
+# site drops the old file, so the issues of what the build changed show the new picture only after it. It does nothing until the repository's variable SITE holds the address of that site.
 name: talk
 
 on:
   schedule:
     - cron: '23 2 * * *'
+    - cron: '23 4 * * *'
   workflow_dispatch:
     inputs:
       at_most:

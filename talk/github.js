@@ -1,10 +1,12 @@
 'use strict';
 // The host: everything that knows GitHub is in this file. Another host (Forgejo has the same calls) is another
-// file that gives the same five functions:
+// file that gives the same seven functions:
 //   list()                      every issue, open and closed, as { number, title, body, ours, url, likes, dislikes, comments }
 //   get(number)                 one issue, or null when it is gone
-//   open(title, body)           a new issue
-//   edit(number, title, body)   a new title and text
+//   labels()                    the names of the labels that exist
+//   createLabel(name, description, colour)
+//   open(title, body, labels)   a new issue; `labels`: all its label names
+//   edit(number, title, body, labels)   a new title, text and set of labels
 //   loginOf(address)            whose account a repository's address is under, or null when it is not at this host
 
 const PAGE = 100;            // the most issues the host gives in one answer
@@ -35,11 +37,12 @@ function github({ repository, token, login = 'github-actions[bot]', api = 'https
 	async function write(method, url, body) {
 		if (wrote) await sleep(PAUSE);
 		wrote = true;
-		return issue((await call(method, url, body)).data);
+		return (await call(method, url, body)).data;
 	}
 
 	const issue = i => ({
 		number: i.number, title: i.title, body: (i.body || '').replace(/\r\n/g, '\n'), ours: !!i.user && i.user.login === login, url: i.html_url,
+		labels: (i.labels || []).map(l => (typeof l === 'string' ? l : l.name)),
 		likes: i.reactions ? i.reactions['+1'] : 0, dislikes: i.reactions ? i.reactions['-1'] : 0, comments: i.comments,
 	});
 
@@ -58,8 +61,19 @@ function github({ repository, token, login = 'github-actions[bot]', api = 'https
 			try { return issue((await call('GET', `${issues}/${number}`)).data); }
 			catch (e) { if ([301, 404, 410].includes(e.status)) return null; throw e; }   // moved to another repository, or deleted
 		},
-		open: (title, body) => write('POST', issues, { title, body }),
-		edit: (number, title, body) => write('PATCH', `${issues}/${number}`, { title, body }),
+		async labels() {
+			const out = [];
+			let url = `${api}/repos/${repository}/labels?per_page=${PAGE}`;
+			while (url) {
+				const { data, link } = await call('GET', url);
+				for (const l of data) out.push(l.name);
+				url = (/<([^>]+)>;\s*rel="next"/.exec(link) || [])[1];
+			}
+			return out;
+		},
+		createLabel: (name, description, color) => write('POST', `${api}/repos/${repository}/labels`, { name, description, color }),
+		open: async (title, body, labels) => issue(await write('POST', issues, { title, body, labels })),
+		edit: async (number, title, body, labels) => issue(await write('PATCH', `${issues}/${number}`, { title, body, labels })),
 		loginOf(address) {
 			try { const u = new URL(address); return u.hostname === 'github.com' ? (/^\/([A-Za-z0-9-]{1,39})\//.exec(u.pathname) || [])[1] || null : null; } catch (e) { return null; }
 		},
