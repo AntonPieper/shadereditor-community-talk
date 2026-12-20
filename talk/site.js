@@ -1,5 +1,8 @@
 'use strict';
-// The published site (the FORMAT.md of shadereditor-community, version 1): which shaders there are.
+// The published site (the FORMAT.md of shadereditor-community, version 1): which shaders there are, and what an issue says of each.
+
+const AT_ONCE = 10;   // list pages read at the same time
+const TRIES = 3;
 
 /** `address` is the folder of the site. */
 function site(address) {
@@ -10,22 +13,46 @@ function site(address) {
 		return r.json();
 	}
 	const version1 = (j, rel) => { if (!j || j.version !== 1) throw new Error(`${base}${rel} is not of version 1`); return j; };
-	const owners = new Map();
+	/** The address of a file of the site, which `rel` (as FORMAT.md has it) leads to; null when it is no file name. */
+	const file = rel => (typeof rel === 'string' && /^[\w-]+\/[\w.-]+$/.test(rel) ? base + rel : null);
+	const linkTo = id => `${base}#${id.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))}`;
+
+	/**
+	 * Every entry of `lists/new-<n>.json`, which holds all shaders in pages. A build that publishes while the pages are read
+	 * can move an entry from one page to another, so that one is read twice or not at all: then the count is wrong, and all is read again.
+	 * Each entry stands for itself, whichever build it comes from, and is found by its id.
+	 */
+	async function entries() {
+		const { shaders: total } = version1(await read('index.json'), 'index.json');
+		const first = await read('lists/new-1.json');
+		const pages = [first, ...(await readAll(Array.from({ length: Math.max(first.pages - 1, 0) }, (_, i) => `lists/new-${i + 2}.json`)))];
+		const all = pages.flatMap(p => (Array.isArray(p.shaders) ? p.shaders : [null]));
+		const ids = new Set(all.map(e => e && e.id));
+		if (all.includes(null) || pages.some(p => p.total !== total) || ids.size !== total || all.length !== total) return null;
+		return all;
+	}
+	async function readAll(rels) {
+		const out = [];
+		for (let i = 0; i < rels.length; i += AT_ONCE) out.push(...(await Promise.all(rels.slice(i, i + AT_ONCE).map(read))));
+		return out;
+	}
+
 	return {
-		/** Every shader: [{ id, name, line, author }]. One file, so that no build in between can tear it. */
+		/** Every shader, with what its issue says: { id, name, line, author, repository, licence, groups, links: { run, picture, code, zip } }. */
 		async shaders() {
-			const { fields, shaders } = version1(await read('search.json'), 'search.json');
-			return shaders.map(s => Object.fromEntries(['id', 'name', 'line', 'author'].map(f => [f, String(s[fields.indexOf(f)])])));
+			for (let attempt = 1; attempt <= TRIES; attempt++) {
+				const all = await entries();
+				if (all) return all.map(e => ({
+					id: String(e.id), name: String(e.name), line: String(e.line), author: String(e.author),
+					repository: String(e.repository), licence: String(e.licence), groups: Array.isArray(e.groups) ? e.groups.map(String) : [],
+					links: { run: linkTo(String(e.id)), picture: file(e.picture), code: e.code ? String(e.code) : null, zip: file(e.zip && e.zip.url) },
+				}));
+			}
+			throw new Error(`${base}: the lists changed while they were read, ${TRIES} times`);
 		},
 		/** The ids that were renamed: [[old, new]]. */
 		async moved() { return Object.entries(version1(await read('moved-ids.json'), 'moved-ids.json').moved); },
-		/** The address of an author's repository. */
-		repositoryOf(author) {
-			if (!owners.has(author)) owners.set(author, read(`lists/by-${author}-1.json`).then(p => p.shaders[0].repository));
-			return owners.get(author);
-		},
-		/** Where a visitor sees the shader. */
-		linkTo: id => `${base}#${id.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))}`,
+		linkTo,
 	};
 }
 
