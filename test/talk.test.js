@@ -27,7 +27,7 @@ async function start(t, shaders, opts = {}) {
 	return w;
 }
 /** A shader as the site gives it to the issue. */
-const shaderOf = s => ({ repository: 'https://github.com/anton-login/shaders', licence: 'MIT', groups: [], links: { run: 'https://site.test/#x', picture: null, code: null, zip: null }, ...s });
+const shaderOf = s => ({ repository: 'https://github.com/anton-login/shaders', licence: 'MIT', groups: [], links: { run: 'https://site.test/shaders/x/', picture: null, code: null, zip: null }, ...s });
 const INK = ['anton/Ink', 'Ink', 'Tilt the phone; the ink drifts downhill'], RAIN = ['anna/Rain', 'Rain', 'Drops'];
 
 test('every shader gets one issue, and a second run writes nothing', async t => {
@@ -35,7 +35,7 @@ test('every shader gets one issue, and a second run writes nothing', async t => 
 	const r = await w.run();
 	assert.deepEqual(w.issues.map(i => i.title), ['Rain by anna', 'Ink by anton']);
 	assert.ok(w.issues[1].body.includes('\n\nTilt the phone\\; the ink drifts downhill\n\n'));
-	assert.ok(w.issues[1].body.includes(`[Run it](${w.url}/site/#anton/Ink)`));
+	assert.ok(w.issues[1].body.includes(`[Run it](${w.url}/site/shaders/anton/Ink/)`));
 	assert.ok(!w.issues.some(i => i.body.includes('@')), 'nobody is named');
 	assert.deepEqual(r.json['anton/Ink'], { issue: 2, talk: 'https://host.test/o/talk/issues/2', likes: 0, dislikes: 0, comments: 0 });
 	const again = await w.run();
@@ -201,7 +201,9 @@ test('strangers\' words do nothing in an issue', () => {
 });
 
 test('the address of a shader in the gallery survives its name', () => {
-	assert.equal(site('https://s.test/x').linkTo('anna/Back (1) ü/b'), 'https://s.test/x/#anna/Back%20%281%29%20%C3%BC/b');
+	const { linkTo } = site('https://s.test/x');
+	assert.equal(linkTo('anna/Back (1) ü/b'), 'https://s.test/x/shaders/anna/Back%20%281%29%20%C3%BC/b/');
+	assert.equal(linkTo('anna/50% #1~/a.html'), 'https://s.test/x/shaders/anna/50~25%20~231~7E/a~2Ehtml/');
 });
 
 // ---------------------------------------------------------------- what an issue says
@@ -217,9 +219,9 @@ test('an issue: picture, sentence, three links, who and under what licence, thum
 	const [i] = w.issues;
 	assert.equal(i.title, 'Ink by anton');
 	assert.equal(i.body, [
-		`<a href="${w.url}/site/#anton/Ink"><img src="${w.url}/site/pictures/anton-ink-1a2b3c4d.webp" width="180" alt="Ink"></a>`,
+		`<a href="${w.url}/site/shaders/anton/Ink/"><img src="${w.url}/site/pictures/anton-ink-1a2b3c4d.webp" width="180" alt="Ink"></a>`,
 		'Tilt the phone\\; the ink drifts downhill',
-		`[Run it](${w.url}/site/#anton/Ink) · [Code](https://github.com/AntonPieper/ShaderEditor/blob/9df8ffba/examples/Ink/main.frag) · [Download](${w.url}/site/zips/anton-ink-1a2b3c4d.zip)`,
+		`[Run it](${w.url}/site/shaders/anton/Ink/) · [Code](https://github.com/AntonPieper/ShaderEditor/blob/9df8ffba/examples/Ink/main.frag) · [Download](${w.url}/site/zips/anton-ink-1a2b3c4d.zip)`,
 		'By [anton](https://github.com/AntonPieper/ShaderEditor/tree/main/examples) · CC-BY-NC-SA-3.0 licence',
 		'A thumb up is a like; comments are welcome.',
 		'<!-- shader:anton%2FInk -->',

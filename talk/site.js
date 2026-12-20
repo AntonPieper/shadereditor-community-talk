@@ -15,7 +15,11 @@ function site(address) {
 	const version1 = (j, rel) => { if (!j || j.version !== 1) throw new Error(`${base}${rel} is not of version 1`); return j; };
 	/** The address of a file of the site, which `rel` (as FORMAT.md has it) leads to; null when it is no file name. */
 	const file = rel => (typeof rel === 'string' && /^[\w-]+\/[\w.-]+$/.test(rel) ? base + rel : null);
-	const linkTo = id => `${base}#${id.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))}`;
+	/** A shader's page, by the rule of FORMAT.md ("The page of a shader"); brackets would end a link in Markdown. */
+	const linkTo = id => {
+		const folder = id.replace(/[~%#]|\.(?=html(?:\/|$))/gi, c => `~${c.charCodeAt(0).toString(16).toUpperCase()}`);
+		return `${base}shaders/${folder.split('/').map(encodeURIComponent).join('/').replace(/[()]/g, c => (c === '(' ? '%28' : '%29'))}/`;
+	};
 
 	/**
 	 * Every entry of `lists/new-<n>.json`, which holds all shaders in pages. A build that publishes while the pages are read
