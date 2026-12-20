@@ -23,12 +23,12 @@ const LABELS = {
 	wallpaper: 'Made for the home screen',
 };
 const COLOUR = 'bfd4f2';
-const PICTURE_WIDTH = 120;   // the pictures are 270 x 600
+const PICTURE_WIDTH = 180;   // the pictures are 270 x 600; at 400 high the links below are still on a phone's first screen
 
-/** The labels of a shader: its groups, in the order of LABELS. */
 /** Whether a label is one of ours, which GitHub spells in any case. */
 const ownLabel = name => Object.hasOwn(LABELS, name.toLowerCase());
 
+/** The labels of a shader: its groups, in the order of LABELS. */
 const labelsOf = s => Object.keys(LABELS).filter(g => s.groups.includes(g));
 
 /** An address for a link of Markdown and an attribute of HTML, or null when it is no address of the web. */

@@ -217,7 +217,7 @@ test('an issue: picture, sentence, three links, who and under what licence, thum
 	const [i] = w.issues;
 	assert.equal(i.title, 'Ink by anton');
 	assert.equal(i.body, [
-		`<a href="${w.url}/site/#anton/Ink"><img src="${w.url}/site/pictures/anton-ink-1a2b3c4d.webp" width="120" alt="Ink"></a>`,
+		`<a href="${w.url}/site/#anton/Ink"><img src="${w.url}/site/pictures/anton-ink-1a2b3c4d.webp" width="180" alt="Ink"></a>`,
 		'Tilt the phone\\; the ink drifts downhill',
 		`[Run it](${w.url}/site/#anton/Ink) · [Code](https://github.com/AntonPieper/ShaderEditor/blob/9df8ffba/examples/Ink/main.frag) · [Download](${w.url}/site/zips/anton-ink-1a2b3c4d.zip)`,
 		'By [anton](https://github.com/AntonPieper/ShaderEditor/tree/main/examples) · CC-BY-NC-SA-3.0 licence',
@@ -305,7 +305,7 @@ test('a hostile name, sentence and author do nothing', async t => {
 	const w = await start(t, [evil]);
 	await w.run();
 	const [picture, sentence, ...rest] = w.issues[0].body.split('\n\n');
-	assert.match(picture, /^<a href="[^"]*"><img src="[^"]*" width="120" alt="(?:[A-Za-z0-9 ]|&#x[0-9a-f]+;)*"><\/a>$/, 'one picture, and what is in its text is no markup');
+	assert.match(picture, /^<a href="[^"]*"><img src="[^"]*" width="180" alt="(?:[A-Za-z0-9 ]|&#x[0-9a-f]+;)*"><\/a>$/, 'one picture, and what is in its text is no markup');
 	assert.doesNotMatch(sentence, /@\w|#\d|(?<!\\)[<\[`!]/, 'their words mention and link nothing');
 	assert.ok(!/evil|javascript|<b>/.test(rest.join('\n')), rest.join('\n'));
 	assert.match(rest[0], /^\[Run it\]\([^)]*\)$/, 'no code, no download, where their addresses are no addresses');
