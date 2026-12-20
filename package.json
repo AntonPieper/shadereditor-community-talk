@@ -1,0 +1,10 @@
+{
+  "name": "shadereditor-community-talk",
+  "private": true,
+  "description": "Likes and comments of the community shaders for ShaderEditor: one issue per shader, and the script that keeps them",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test"
+  }
+}

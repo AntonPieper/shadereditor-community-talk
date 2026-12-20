@@ -1,0 +1,45 @@
+# All logic is in talk/*.js; this file only calls it. It runs an hour before the build of the community site, which reads
+# the talk.json that this commits. It does nothing until the repository's variable SITE holds the address of that site.
+name: talk
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      at_most:
+        description: At most so many issues are opened or edited
+        default: '300'
+
+# One at a time: two runs at once could both open an issue for the same shader.
+concurrency:
+  group: talk
+
+jobs:
+  talk:
+    if: vars.SITE != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Issues and counts
+        env:
+          SITE: ${{ vars.SITE }}
+          AT_MOST: ${{ inputs.at_most || '300' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node talk/cli.js "$SITE" talk.json "$AT_MOST"
+      # Also after a run that ended early: what it did is kept.
+      - name: Commit talk.json
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f talk.json ] || exit 0
+          git config user.name 'community talk'
+          git config user.email 'community-talk@users.noreply.invalid'
+          git add talk.json
+          git diff --cached --quiet || { git commit -m 'talk: what the issues say'; git push origin HEAD:main; }
